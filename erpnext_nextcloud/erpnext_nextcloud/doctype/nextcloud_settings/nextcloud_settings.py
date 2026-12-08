@@ -5,7 +5,9 @@ from frappe.model.document import Document
 class NextcloudSettings(Document):
 
     def on_update(self):
-        self.create_config_file()
+        # Frappe saves empty Singles when installing an app on a new site.
+        if self.enable or self.email or self.carddav_url:
+            self.create_config_file()
 
     def create_config_file(self):
         config_file_settings = """

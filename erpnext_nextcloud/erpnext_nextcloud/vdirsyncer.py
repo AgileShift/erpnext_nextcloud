@@ -7,7 +7,7 @@ import frappe
 
 
 def get_vdirsyncer_path(*path, is_folder=True):
-    folder_path = frappe.utils.get_bench_path() + '/sites/' + frappe.get_site_path('private', 'vdirsyncer', *path)[2:]
+    folder_path = os.path.abspath(frappe.get_site_path('private', 'vdirsyncer', *path))
 
     if is_folder:
         frappe.create_folder(folder_path, with_init=False)  # Create Directory (if not exists)

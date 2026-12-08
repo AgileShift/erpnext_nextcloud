@@ -5,6 +5,10 @@ This app lets you Sync Contacts To a Nextcloud Account.
 **[ERPNext](https://github.com/frappe/erpnext)** Integration with Nextcloud Contact App
 
 
+### Compatibility
+
+This branch targets Frappe and ERPNext 16.6.0 or later in the v16 series.
+
 ### App Includes:
 - Nextcloud Settings Doctype
 
