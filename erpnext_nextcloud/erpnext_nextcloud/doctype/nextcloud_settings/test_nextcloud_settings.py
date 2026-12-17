@@ -1,6 +1,3 @@
-# Copyright (c) 2021, Agile Shift and Contributors
-# See license.txt
-
 from pathlib import Path
 from unittest.mock import patch
 
