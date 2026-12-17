@@ -34,35 +34,34 @@ def get_vdirsyncer_config_file_path():
     return get_vdirsyncer_path('vdirsyncer.config', is_folder=False)
 
 
-def run_vdirsyncer(command, *options):
+def run_vdirsyncer(command, *options, config_path=None, timeout=VDIRSYNCER_TIMEOUT):
     executable = os.path.join(sys.exec_prefix, 'bin', 'vdirsyncer')
-    args = [executable, '-c', get_vdirsyncer_config_file_path(), command, *options]
+    args = [executable, '-c', str(config_path or get_vdirsyncer_config_file_path()), command, *options]
 
-    # Discovery can prompt once per missing collection. Give sync only EOF.
-    answers = 'y\n' * 1024 if command == 'discover' else ''
+    if command == "sync":
+        args[1:1] = ["--verbosity", "WARNING"]
+
     try:
         result = subprocess.run(
             args,
-            input=answers,
+            input='',
+            check=False,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             encoding='utf-8',
             errors='replace',
-            timeout=VDIRSYNCER_TIMEOUT,
+            timeout=timeout,
         )
     except subprocess.TimeoutExpired:
-        frappe.throw(_('vdirsyncer timed out after {0} seconds.').format(VDIRSYNCER_TIMEOUT))
+        frappe.throw(_('vdirsyncer timed out after {0} seconds.').format(timeout))
     except OSError as exc:
         frappe.throw(_('Could not start vdirsyncer: {0}').format(escape(str(exc))))
 
-    output = escape(result.stdout.strip())
+    output = result.stdout.strip()
     if result.returncode:
         message = _('vdirsyncer failed (exit code {0}).').format(result.returncode)
         if output:
-            message += '<pre>{}</pre>'.format(output)
+            message += f'<pre>{escape(output[-2000:])}</pre>'
         frappe.throw(message, wide=True)
 
-    frappe.msgprint(
-        msg='<pre>{}</pre>'.format(output) if output else _('vdirsyncer completed successfully.'),
-        title=_('Result'), is_minimizable=True, wide=True
-    )
+    return output
