@@ -1,9 +1,12 @@
 import os
+import subprocess
 import sys
-
-import pexpect
+from html import escape
 
 import frappe
+from frappe import _
+
+VDIRSYNCER_TIMEOUT = 90
 
 
 def get_vdirsyncer_path(*path, is_folder=True):
@@ -31,17 +34,35 @@ def get_vdirsyncer_config_file_path():
     return get_vdirsyncer_path('vdirsyncer.config', is_folder=False)
 
 
-def execute_vdirsyncer_in_shell(cmd, auto_yes=False):
-    # TODO: Rename this def, and make more human workable
-    config_file = get_vdirsyncer_config_file_path()
-    vdirsyncer_exec = os.path.join(sys.exec_prefix, 'bin', 'vdirsyncer')
+def run_vdirsyncer(command, *options):
+    executable = os.path.join(sys.exec_prefix, 'bin', 'vdirsyncer')
+    args = [executable, '-c', get_vdirsyncer_config_file_path(), command, *options]
 
-    if auto_yes:
-        process = pexpect.run('/bin/bash -c "yes | {} -c {} {}"'.format(vdirsyncer_exec, config_file, cmd), encoding='utf-8')
-    else:
-        process = pexpect.run('{} -c {} {}"'.format(vdirsyncer_exec, config_file, cmd), encoding='utf-8')
+    # Discovery can prompt once per missing collection. Give sync only EOF.
+    answers = 'y\n' * 1024 if command == 'discover' else ''
+    try:
+        result = subprocess.run(
+            args,
+            input=answers,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            encoding='utf-8',
+            errors='replace',
+            timeout=VDIRSYNCER_TIMEOUT,
+        )
+    except subprocess.TimeoutExpired:
+        frappe.throw(_('vdirsyncer timed out after {0} seconds.').format(VDIRSYNCER_TIMEOUT))
+    except OSError as exc:
+        frappe.throw(_('Could not start vdirsyncer: {0}').format(escape(str(exc))))
+
+    output = escape(result.stdout.strip())
+    if result.returncode:
+        message = _('vdirsyncer failed (exit code {0}).').format(result.returncode)
+        if output:
+            message += '<pre>{}</pre>'.format(output)
+        frappe.throw(message, wide=True)
 
     frappe.msgprint(
-        msg="<pre style='background: #36414C; color: white; padding: 9px; border-radius: 5px;'><code>{}</code></pre>".format(process),
-        title='Result', is_minimizable=True, wide=True
+        msg='<pre>{}</pre>'.format(output) if output else _('vdirsyncer completed successfully.'),
+        title=_('Result'), is_minimizable=True, wide=True
     )

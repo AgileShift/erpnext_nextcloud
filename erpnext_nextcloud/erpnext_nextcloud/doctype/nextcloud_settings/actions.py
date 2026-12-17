@@ -1,24 +1,25 @@
 import shutil
 
 import frappe
-from erpnext_nextcloud.erpnext_nextcloud.vdirsyncer import execute_vdirsyncer_in_shell, get_vdirsyncer_address_book_path
+
+from erpnext_nextcloud.erpnext_nextcloud.vdirsyncer import get_vdirsyncer_address_book_path, run_vdirsyncer
 
 
 @frappe.whitelist()
 def sync():
-    execute_vdirsyncer_in_shell(cmd='sync')
+    run_vdirsyncer('sync')
     return {}
 
 
 @frappe.whitelist()
 def discover():
-    execute_vdirsyncer_in_shell(cmd='discover', auto_yes=True)
+    run_vdirsyncer('discover')
     return {}
 
 
 @frappe.whitelist()
 def force_delete():
-    execute_vdirsyncer_in_shell(cmd='sync --force-delete')
+    run_vdirsyncer('sync', '--force-delete')
     return {}
 
 
